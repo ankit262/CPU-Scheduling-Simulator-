@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Algorithms Simulator</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .process-box {
+            transition: all 0.3s ease;
+        }
+        .process-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .gantt-bar {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .gantt-bar:hover {
+            transform: scale(1.05);
+        }
+        .time-marker {
+            position: absolute;
+            top: -25px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .algorithm-card {
+            transition: all 0.3s ease;
+        }
+        .algorithm-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .result-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        .result-table th, .result-table td {
+            border: 1px solid #e5e7eb;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        .result-table th {
+            background-color: #f9fafb;
+        }
+        .highlight {
+            animation: highlight 1.5s ease;
+        }
+        @keyframes highlight {
+            0% { background-color: #fef3c7; }
+            100% { background-color: transparent; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">CPU Scheduling Algorithms Simulator</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                Visualize and compare Round Robin and Priority scheduling algorithms with detailed analysis of turnaround time and waiting time.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            <!-- Input Section -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fas fa-cogs text-blue-500 mr-3"></i>
+                    Process Input
+                </h2>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Add Processes</label>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Process ID</label>
+                            <input type="text" id="processId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="P1">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Arrival Time</label>
+                            <input type="number" id="arrivalTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" min="0">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Burst Time</label>
+                            <input type="number" id="burstTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="5" min="1">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Priority</label>
+                            <input type="number" id="priority" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="1" min="1">
+                        </div>
+                    </div>
+                    <button id="addProcess" class="w-full bg-blue-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-blue-700 transition flex items-center justify-center">
+                        <i class="fas fa-plus mr-2"></i>
+                        Add Process
+                    </button>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Algorithm Parameters</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Time Quantum (for Round Robin)</label>
+                            <input type="number" id="timeQuantum" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" value="2" min="1">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Priority Type</label>
+                            <select id="priorityType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="1">1 - Highest Priority</option>
+                                <option value="0">0 - Highest Priority</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex space-x-3">
+                    <button id="simulate" class="flex-1 bg-green-600 text-white font-medium py-3 px-4 rounded-lg hover:bg-green-700 transition flex items-center justify-center">
+                        <i class="fas fa-play mr-2"></i>
+                        Run Simulation
+                    </button>
+                    <button id="reset" class="bg-red-600 text-white font-medium py-3 px-4 rounded-lg hover:bg-red-700 transition flex items-center justify-center">
+                        <i class="fas fa-redo mr-2"></i>
+                        Reset
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Process List -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fas fa-list text-purple-500 mr-3"></i>
+                    Process List
+                </h2>
+                
+                <div id="processList" class="space-y-4 max-h-96 overflow-y-auto p-2">
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-tasks text-4xl mb-3 opacity-30"></i>
+                        <p>No processes added yet. Add processes to begin simulation.</p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                    <h3 class="font-medium text-blue-800 mb-2">Instructions:</h3>
+                    <ul class="text-sm text-blue-700 list-disc list-inside space-y-1">
+                        <li>Add processes with their arrival time, burst time, and priority</li>
+                        <li>Set time quantum for Round Robin algorithm</li>
+                        <li>Choose priority numbering system (1=highest or 0=highest)</li>
+                        <li>Click "Run Simulation" to see results</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="results" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 text-center">Simulation Results</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                <!-- Round Robin Results -->
+                <div class="algorithm-card bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-sync-alt text-green-500 mr-3"></i>
+                        Round Robin Scheduling
+                    </h3>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-medium text-gray-700 mb-3">Gantt Chart</h4>
+                        <div id="rrGanttChart" class="bg-gray-100 rounded-lg p-4 relative min-h-20">
+                            <div class="text-center text-gray-500 py-8">
+                                Gantt chart will appear here after simulation
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-medium text-gray-700 mb-3">Results Table</h4>
+                        <div class="overflow-x-auto">
+                            <table id="rrResults" class="result-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process</th>
+                                        <th>Arrival Time</th>
+                                        <th>Burst Time</th>
+                                        <th>Completion Time</th>
+                                        <th>Turnaround Time</th>
+                                        <th>Waiting Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Results will be populated here -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="font-bold">
+                                        <td colspan="4" class="text-right">Average:</td>
+                                        <td id="rrAvgTat">0</td>
+                                        <td id="rrAvgWt">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Priority Scheduling Results -->
+                <div class="algorithm-card bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-flag text-red-500 mr-3"></i>
+                        Priority Scheduling
+                    </h3>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-medium text-gray-700 mb-3">Gantt Chart</h4>
+                        <div id="priorityGanttChart" class="bg-gray-100 rounded-lg p-4 relative min-h-20">
+                            <div class="text-center text-gray-500 py-8">
+                                Gantt chart will appear here after simulation
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-medium text-gray-700 mb-3">Results Table</h4>
+                        <div class="overflow-x-auto">
+                            <table id="priorityResults" class="result-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process</th>
+                                        <th>Arrival Time</th>
+                                        <th>Burst Time</th>
+                                        <th>Priority</th>
+                                        <th>Completion Time</th>
+                                        <th>Turnaround Time</th>
+                                        <th>Waiting Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Results will be populated here -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="font-bold">
+                                        <td colspan="5" class="text-right">Average:</td>
+                                        <td id="priorityAvgTat">0</td>
+                                        <td id="priorityAvgWt">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Comparison Section -->
+            <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fas fa-chart-bar text-purple-500 mr-3"></i>
+                    Algorithm Comparison
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-4 text-center">Average Turnaround Time</h4>
+                        <div class="flex items-end justify-center h-40 space-x-4">
+                            <div class="flex flex-col items-center">
+                                <div id="rrTatBar" class="w-12 bg-green-500 rounded-t-lg transition-all duration-500" style="height: 0px;"></div>
+                                <span class="mt-2 text-sm font-medium">Round Robin</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div id="priorityTatBar" class="w-12 bg-red-500 rounded-t-lg transition-all duration-500" style="height: 0px;"></div>
+                                <span class="mt-2 text-sm font-medium">Priority</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-4 text-center">Average Waiting Time</h4>
+                        <div class="flex items-end justify-center h-40 space-x-4">
+                            <div class="flex flex-col items-center">
+                                <div id="rrWtBar" class="w-12 bg-green-500 rounded-t-lg transition-all duration-500" style="height: 0px;"></div>
+                                <span class="mt-2 text-sm font-medium">Round Robin</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div id="priorityWtBar" class="w-12 bg-red-500 rounded-t-lg transition-all duration-500" style="height: 0px;"></div>
+                                <span class="mt-2 text-sm font-medium">Priority</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 p-4 bg-yellow-50 rounded-lg">
+                    <h4 class="font-medium text-yellow-800 mb-2">Analysis:</h4>
+                    <p id="analysisText" class="text-sm text-yellow-700">
+                        Run the simulation to see algorithm comparison and analysis.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const processIdInput = document.getElementById('processId');
+        const arrivalTimeInput = document.getElementById('arrivalTime');
+        const burstTimeInput = document.getElementById('burstTime');
+        const priorityInput = document.getElementById('priority');
+        const addProcessBtn = document.getElementById('addProcess');
+        const timeQuantumInput = document.getElementById('timeQuantum');
+        const priorityTypeSelect = document.getElementById('priorityType');
+        const simulateBtn = document.getElementById('simulate');
+        const resetBtn = document.getElementById('reset');
+        const processList = document.getElementById('processList');
+        const resultsSection = document.getElementById('results');
+        const rrGanttChart = document.getElementById('rrGanttChart');
+        const priorityGanttChart = document.getElementById('priorityGanttChart');
+        const rrResults = document.getElementById('rrResults');
+        const priorityResults = document.getElementById('priorityResults');
+        const rrAvgTat = document.getElementById('rrAvgTat');
+        const rrAvgWt = document.getElementById('rrAvgWt');
+        const priorityAvgTat = document.getElementById('priorityAvgTat');
+        const priorityAvgWt = document.getElementById('priorityAvgWt');
+        const rrTatBar = document.getElementById('rrTatBar');
+        const priorityTatBar = document.getElementById('priorityTatBar');
+        const rrWtBar = document.getElementById('rrWtBar');
+        const priorityWtBar = document.getElementById('priorityWtBar');
+        const analysisText = document.getElementById('analysisText');
+
+        // State
+        let processes = [];
+        let processCounter = 1;
+
+        // Colors for processes in Gantt charts
+        const processColors = [
+            '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
+            '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
+        ];
+
+        // Add process to the list
+        addProcessBtn.addEventListener('click', function() {
+            const id = processIdInput.value || `P${processCounter}`;
+            const arrivalTime = parseInt(arrivalTimeInput.value) || 0;
+            const burstTime = parseInt(burstTimeInput.value) || 1;
+            const priority = parseInt(priorityInput.value) || 1;
+            
+            if (burstTime < 1) {
+                alert('Burst time must be at least 1');
+                return;
+            }
+            
+            if (priority < 0) {
+                alert('Priority must be a non-negative number');
+                return;
+            }
+            
+            processes.push({
+                id: id,
+                arrivalTime: arrivalTime,
+                burstTime: burstTime,
+                priority: priority,
+                remainingTime: burstTime, // For Round Robin
+                completionTime: 0,
+                turnaroundTime: 0,
+                waitingTime: 0
+            });
+            
+            processCounter++;
+            renderProcessList();
+            clearInputs();
+        });
+
+        // Render process list
+        function renderProcessList() {
+            if (processes.length === 0) {
+                processList.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-tasks text-4xl mb-3 opacity-30"></i>
+                        <p>No processes added yet. Add processes to begin simulation.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            processList.innerHTML = '';
+            processes.forEach((process, index) => {
+                const processElement = document.createElement('div');
+                processElement.className = 'process-box bg-gray-50 rounded-lg p-4 flex justify-between items-center';
+                processElement.innerHTML = `
+                    <div>
+                        <span class="font-bold text-gray-800">${process.id}</span>
+                        <div class="text-sm text-gray-600 mt-1">
+                            Arrival: ${process.arrivalTime} | Burst: ${process.burstTime} | Priority: ${process.priority}
+                        </div>
+                    </div>
+                    <button class="delete-process text-red-500 hover:text-red-700" data-index="${index}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                processList.appendChild(processElement);
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-process').forEach(button => {
+                button.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    processes.splice(index, 1);
+                    renderProcessList();
+                });
+            });
+        }
+
+        // Clear input fields
+        function clearInputs() {
+            processIdInput.value = '';
+            arrivalTimeInput.value = '';
+            burstTimeInput.value = '';
+            priorityInput.value = '';
+        }
+
+        // Run simulation
+        simulateBtn.addEventListener('click', function() {
+            if (processes.length === 0) {
+                alert('Please add at least one process to simulate');
+                return;
+            }
+            
+            const timeQuantum = parseInt(timeQuantumInput.value) || 2;
+            const priorityType = parseInt(priorityTypeSelect.value);
+            
+            // Run Round Robin simulation
+            const rrResults = roundRobin([...processes], timeQuantum);
+            
+            // Run Priority scheduling simulation
+            const priorityResultsData = priorityScheduling([...processes], priorityType);
+            
+            // Display results
+            displayResults(rrResults, priorityResultsData);
+            
+            // Show results section
+            resultsSection.classList.remove('hidden');
+            
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Round Robin algorithm
+        function roundRobin(processes, timeQuantum) {
+            // Reset process data
+            processes.forEach(p => {
+                p.remainingTime = p.burstTime;
+                p.completionTime = 0;
+                p.turnaroundTime = 0;
+                p.waitingTime = 0;
+            });
+            
+            let currentTime = 0;
+            const queue = [];
+            const completed = [];
+            const ganttChart = [];
+            let processIndex = 0;
+            
+            // Sort processes by arrival time
+            processes.sort((a, b) => a.arrivalTime - b.arrivalTime);
+            
+            // Add processes that arrive at time 0
+            while (processIndex < processes.length && processes[processIndex].arrivalTime <= currentTime) {
+                queue.push(processes[processIndex]);
+                processIndex++;
+            }
+            
+            // Process the queue
+            while (queue.length > 0 || processIndex < processes.length) {
+                if (queue.length === 0) {
+                    // No processes in queue, advance time to next arrival
+                    currentTime = processes[processIndex].arrivalTime;
+                    queue.push(processes[processIndex]);
+                    processIndex++;
+                }
+                
+                const currentProcess = queue.shift();
+                const startTime = currentTime;
+                
+                // Execute process for time quantum or until completion
+                const executionTime = Math.min(timeQuantum, currentProcess.remainingTime);
+                currentTime += executionTime;
+                currentProcess.remainingTime -= executionTime;
+                
+                // Add to Gantt chart
+                ganttChart.push({
+                    process: currentProcess.id,
+                    start: startTime,
+                    end: currentTime,
+                    duration: executionTime
+                });
+                
+                // Add newly arrived processes to queue
+                while (processIndex < processes.length && processes[processIndex].arrivalTime <= currentTime) {
+                    // Check if process is already in queue
+                    if (!queue.some(p => p.id === processes[processIndex].id) && 
+                        processes[processIndex].remainingTime > 0 && 
+                        processes[processIndex].id !== currentProcess.id) {
+                        queue.push(processes[processIndex]);
+                    }
+                    processIndex++;
+                }
+                
+                // If process is not finished, add it back to queue
+                if (currentProcess.remainingTime > 0) {
+                    queue.push(currentProcess);
+                } else {
+                    // Process is completed
+                    currentProcess.completionTime = currentTime;
+                    currentProcess.turnaroundTime = currentProcess.completionTime - currentProcess.arrivalTime;
+                    currentProcess.waitingTime = currentProcess.turnaroundTime - currentProcess.burstTime;
+                    completed.push(currentProcess);
+                }
+            }
+            
+            // Calculate averages
+            const avgTurnaroundTime = completed.reduce((sum, p) => sum + p.turnaroundTime, 0) / completed.length;
+            const avgWaitingTime = completed.reduce((sum, p) => sum + p.waitingTime, 0) / completed.length;
+            
+            return {
+                processes: completed,
+                ganttChart: ganttChart,
+                avgTurnaroundTime: avgTurnaroundTime,
+                avgWaitingTime: avgWaitingTime
+            };
+        }
+
+        // Priority Scheduling algorithm
+        function priorityScheduling(processes, priorityType) {
+            // Reset process data
+            processes.forEach(p => {
+                p.completionTime = 0;
+                p.turnaroundTime = 0;
+                p.waitingTime = 0;
+            });
+            
+            let currentTime = 0;
+            const completed = [];
+            const ganttChart = [];
+            const remainingProcesses = [...processes];
+            
+            while (remainingProcesses.length > 0) {
+                // Find processes that have arrived by current time
+                const availableProcesses = remainingProcesses.filter(p => p.arrivalTime <= currentTime);
+                
+                if (availableProcesses.length === 0) {
+                    // No processes available, advance time to next arrival
+                    currentTime = Math.min(...remainingProcesses.map(p => p.arrivalTime));
+                    continue;
+                }
+                
+                // Select process with highest priority
+                let selectedProcess;
+                if (priorityType === 1) {
+                    // 1 is highest priority
+                    selectedProcess = availableProcesses.reduce((prev, current) => 
+                        (prev.priority < current.priority) ? prev : current);
+                } else {
+                    // 0 is highest priority
+                    selectedProcess = availableProcesses.reduce((prev, current) => 
+                        (prev.priority > current.priority) ? prev : current);
+                }
+                
+                const startTime = currentTime;
+                currentTime += selectedProcess.burstTime;
+                
+                // Add to Gantt chart
+                ganttChart.push({
+                    process: selectedProcess.id,
+                    start: startTime,
+                    end: currentTime,
+                    duration: selectedProcess.burstTime
+                });
+                
+                // Calculate process metrics
+                selectedProcess.completionTime = currentTime;
+                selectedProcess.turnaroundTime = selectedProcess.completionTime - selectedProcess.arrivalTime;
+                selectedProcess.waitingTime = selectedProcess.turnaroundTime - selectedProcess.burstTime;
+                
+                // Move to completed
+                completed.push(selectedProcess);
+                const index = remainingProcesses.findIndex(p => p.id === selectedProcess.id);
+                remainingProcesses.splice(index, 1);
+            }
+            
+            // Calculate averages
+            const avgTurnaroundTime = completed.reduce((sum, p) => sum + p.turnaroundTime, 0) / completed.length;
+            const avgWaitingTime = completed.reduce((sum, p) => sum + p.waitingTime, 0) / completed.length;
+            
+            return {
+                processes: completed,
+                ganttChart: ganttChart,
+                avgTurnaroundTime: avgTurnaroundTime,
+                avgWaitingTime: avgWaitingTime
+            };
+        }
+
+        // Display results
+        function displayResults(rrData, priorityData) {
+            // Display Round Robin results
+            displayGanttChart(rrGanttChart, rrData.ganttChart);
+            displayResultsTable(rrResults, rrData.processes, false);
+            rrAvgTat.textContent = rrData.avgTurnaroundTime.toFixed(2);
+            rrAvgWt.textContent = rrData.avgWaitingTime.toFixed(2);
+            
+            // Display Priority results
+            displayGanttChart(priorityGanttChart, priorityData.ganttChart);
+            displayResultsTable(priorityResults, priorityData.processes, true);
+            priorityAvgTat.textContent = priorityData.avgTurnaroundTime.toFixed(2);
+            priorityAvgWt.textContent = priorityData.avgWaitingTime.toFixed(2);
+            
+            // Update comparison charts
+            updateComparisonCharts(rrData, priorityData);
+            
+            // Provide analysis
+            provideAnalysis(rrData, priorityData);
+        }
+
+        // Display Gantt chart
+        function displayGanttChart(container, ganttData) {
+            container.innerHTML = '';
+            
+            if (ganttData.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-8">No data available</div>';
+                return;
+            }
+            
+            const totalTime = ganttData[ganttData.length - 1].end;
+            const containerWidth = container.clientWidth - 32; // Account for padding
+            
+            // Create time markers
+            for (let i = 0; i <= totalTime; i++) {
+                const marker = document.createElement('div');
+                marker.className = 'time-marker';
+                marker.style.left = `${(i / totalTime) * 100}%`;
+                marker.textContent = i;
+                container.appendChild(marker);
+            }
+            
+            // Create Gantt bars
+            ganttData.forEach(entry => {
+                const bar = document.createElement('div');
+                bar.className = 'gantt-bar absolute';
+                bar.style.left = `${(entry.start / totalTime) * 100}%`;
+                bar.style.width = `${(entry.duration / totalTime) * 100}%`;
+                
+                // Assign color based on process
+                const processIndex = processes.findIndex(p => p.id === entry.process);
+                bar.style.backgroundColor = processColors[processIndex % processColors.length];
+                
+                bar.textContent = entry.process;
+                bar.title = `${entry.process} (${entry.start}-${entry.end})`;
+                
+                container.appendChild(bar);
+            });
+            
+            // Set container height
+            container.style.minHeight = '80px';
+        }
+
+        // Display results table
+        function displayResultsTable(table, processes, includePriority) {
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            processes.forEach(process => {
+                const row = document.createElement('tr');
+                row.className = 'highlight';
+                
+                let rowContent = `
+                    <td>${process.id}</td>
+                    <td>${process.arrivalTime}</td>
+                    <td>${process.burstTime}</td>
+                `;
+                
+                if (includePriority) {
+                    rowContent += `<td>${process.priority}</td>`;
+                }
+                
+                rowContent += `
+                    <td>${process.completionTime}</td>
+                    <td>${process.turnaroundTime}</td>
+                    <td>${process.waitingTime}</td>
+                `;
+                
+                row.innerHTML = rowContent;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update comparison charts
+        function updateComparisonCharts(rrData, priorityData) {
+            const maxTat = Math.max(rrData.avgTurnaroundTime, priorityData.avgTurnaroundTime);
+            const maxWt = Math.max(rrData.avgWaitingTime, priorityData.avgWaitingTime);
+            
+            // Set bar heights (scaled to 150px max)
+            const rrTatHeight = (rrData.avgTurnaroundTime / maxTat) * 150;
+            const priorityTatHeight = (priorityData.avgTurnaroundTime / maxTat) * 150;
+            const rrWtHeight = (rrData.avgWaitingTime / maxWt) * 150;
+            const priorityWtHeight = (priorityData.avgWaitingTime / maxWt) * 150;
+            
+            rrTatBar.style.height = `${rrTatHeight}px`;
+            priorityTatBar.style.height = `${priorityTatHeight}px`;
+            rrWtBar.style.height = `${rrWtHeight}px`;
+            priorityWtBar.style.height = `${priorityWtHeight}px`;
+            
+            // Add value labels
+            rrTatBar.textContent = rrData.avgTurnaroundTime.toFixed(2);
+            priorityTatBar.textContent = priorityData.avgTurnaroundTime.toFixed(2);
+            rrWtBar.textContent = rrData.avgWaitingTime.toFixed(2);
+            priorityWtBar.textContent = priorityData.avgWaitingTime.toFixed(2);
+        }
+
+        // Provide analysis
+        function provideAnalysis(rrData, priorityData) {
+            let analysis = '';
+            
+            if (rrData.avgWaitingTime < priorityData.avgWaitingTime) {
+                analysis += `Round Robin has a lower average waiting time (${rrData.avgWaitingTime.toFixed(2)} vs ${priorityData.avgWaitingTime.toFixed(2)}), making it better for systems where response time is critical. `;
+            } else {
+                analysis += `Priority Scheduling has a lower average waiting time (${priorityData.avgWaitingTime.toFixed(2)} vs ${rrData.avgWaitingTime.toFixed(2)}), which can be beneficial for prioritizing important processes. `;
+            }
+            
+            if (rrData.avgTurnaroundTime < priorityData.avgTurnaroundTime) {
+                analysis += `Round Robin also has a lower average turnaround time, which means processes complete faster overall.`;
+            } else {
+                analysis += `However, Priority Scheduling has a lower average turnaround time, completing processes faster in total.`;
+            }
+            
+            analysisText.textContent = analysis;
+        }
+
+        // Reset simulation
+        resetBtn.addEventListener('click', function() {
+            processes = [];
+            processCounter = 1;
+            renderProcessList();
+            resultsSection.classList.add('hidden');
+            clearInputs();
+        });
+
+        // Initialize
+        renderProcessList();
+    </script>
+</body>
+</html>
